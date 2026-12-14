@@ -1,0 +1,96 @@
+services:
+  otel-lgtm:
+    image: grafana/otel-lgtm:latest
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Copy .env.example to .env and set GRAFANA_ADMIN_PASSWORD}
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - grafana-data:/data
+      - ./grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - ./grafana/dashboards/mainstage-architecture.svg:/otel-lgtm/grafana/public/mainstage-architecture.svg:ro
+      - ./grafana/provisioning/alerting:/otel-lgtm/grafana/conf/provisioning/alerting:ro
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      target: runtime
+    environment:
+      OTEL_SERVICE_NAME: mainstage-live-sync
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-lgtm:4318
+      UPSTREAM_FAILURE_RATE: ${UPSTREAM_FAILURE_RATE:-0}
+    depends_on:
+      otel-lgtm:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+
+  mcp-bootstrap:
+    image: python:3.12-slim
+    environment:
+      GRAFANA_URL: http://otel-lgtm:3000
+      GRAFANA_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Copy .env.example to .env and set GRAFANA_ADMIN_PASSWORD}
+    volumes:
+      - mcp-token:/run/secrets
+      - ./scripts/provision_mcp_token.py:/scripts/provision_mcp_token.py:ro
+    command: ["python", "/scripts/provision_mcp_token.py"]
+    depends_on:
+      otel-lgtm:
+        condition: service_healthy
+    restart: "no"
+
+  mcp-grafana:
+    image: grafana/mcp-grafana:2.6.0
+    command:
+      - --transport
+      - streamable-http
+      - --address
+      - 0.0.0.0:8000
+      - --disable-write
+      - --enabled-tools
+      - prometheus,loki,tempo,datasource,search,dashboard,alerting
+    environment:
+      GRAFANA_URL: http://otel-lgtm:3000
+      GRAFANA_ORG_ID: "1"
+      GRAFANA_SERVICE_ACCOUNT_TOKEN_FILE: /run/secrets/grafana-mcp-token
+      MCP_GRAFANA_SERVER_TOKEN: ${MCP_GRAFANA_SERVER_TOKEN:-local-dev-only-replace-this-token}
+      GRAFANA_USAGE_STATS: disabled
+    volumes:
+      - mcp-token:/run/secrets:ro
+    depends_on:
+      mcp-bootstrap:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  k6:
+    image: grafana/k6:latest
+    command: ["run", "/scripts/load.js"]
+    volumes:
+      - ./k6:/scripts:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  grafana-data:
+  mcp-token:

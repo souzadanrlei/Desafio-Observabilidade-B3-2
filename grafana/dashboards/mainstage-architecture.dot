@@ -1,0 +1,71 @@
+digraph MainstageArchitecture {
+  graph [
+    rankdir=TB,
+    bgcolor="transparent",
+    fontname="Arial",
+    nodesep=0.45,
+    ranksep=0.6,
+    splines=ortho
+  ];
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="Arial",
+    color="#52718d",
+    fillcolor="#1d3448",
+    fontcolor="#e8f1f8",
+    margin="0.22,0.14"
+  ];
+  edge [
+    color="#91a4b7",
+    fontcolor="#b6c4d2",
+    fontname="Arial",
+    fontsize=10,
+    arrowsize=0.8
+  ];
+
+  k6 [label="k6\nCarga HTTP", fillcolor="#1c4560"];
+  api [label="API Flask\nmainstage-live-sync", fillcolor="#1c4560"];
+  catalog [
+    label="Catálogo local\nSimulado no processo da API",
+    fillcolor="#354354"
+  ];
+  logs [label="Logs JSON\nstdout + OTLP Logs", fillcolor="#30405d"];
+  metrics [label="Métricas\nOTLP Metrics", fillcolor="#30405d"];
+  traces [label="Traces\nOTLP HTTP", fillcolor="#30405d"];
+  mcp [
+    label="MCP Grafana\nAcesso Viewer, somente leitura",
+    fillcolor="#49381f"
+  ];
+
+  k6 -> api [label="HTTP"];
+  api -> catalog [label="lookup local", style=dashed];
+  api -> logs [label="JSON"];
+  api -> metrics [label="OTLP"];
+  api -> traces [label="OTLP"];
+  { rank=same; logs; metrics; traces; }
+
+  subgraph cluster_otel_lgtm {
+    label="grafana/otel-lgtm";
+    color="#536474";
+    fontcolor="#d8e0e8";
+    fontname="Arial";
+    style="rounded,dashed";
+    penwidth=1.5;
+
+    loki [label="Loki\nLogs", fillcolor="#382c54"];
+    prometheus [label="Prometheus\nMétricas", fillcolor="#4b352a"];
+    tempo [label="Tempo\nTraces", fillcolor="#283e60"];
+    grafana [label="Grafana\nDashboards + alertas", fillcolor="#3d344e"];
+    { rank=same; loki; prometheus; tempo; }
+
+    logs -> loki;
+    metrics -> prometheus;
+    traces -> tempo;
+    grafana -> loki [label="consulta", style=dashed, dir=both];
+    grafana -> prometheus [label="consulta", style=dashed, dir=both];
+    grafana -> tempo [label="consulta", style=dashed, dir=both];
+  }
+
+  grafana -> mcp [label="API Viewer", dir=both];
+}

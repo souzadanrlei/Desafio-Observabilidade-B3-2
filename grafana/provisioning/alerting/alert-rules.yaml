@@ -1,0 +1,157 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: mainstage-application
+    folder: Mainstage
+    interval: 1m
+    rules:
+      - uid: mainstage-error-rate
+        title: Mainstage elevated HTTP 5xx rate
+        condition: A
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: >-
+                (
+                  (
+                    sum(rate(app_http_requests_total{http_route="/live-sync/track", http_response_status_code=~"5.."}[5m]))
+                    /
+                    clamp_min(sum(rate(app_http_requests_total{http_route="/live-sync/track"}[5m])), 1e-9)
+                  ) > bool 0.05
+                )
+                and
+                (sum(rate(app_http_requests_total{http_route="/live-sync/track"}[5m])) > 0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+              range: false
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: More than 5% of track requests returned HTTP 5xx.
+          description: The five-minute 5xx ratio is above 5% for five minutes. Check catalog failure logs and correlate the trace_id in Tempo.
+        labels:
+          severity: critical
+
+      - uid: mainstage-latency-slo
+        title: Mainstage latency SLO below 99%
+        condition: A
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: >-
+                (
+                  (
+                    sum(rate(app_http_request_duration_milliseconds_bucket{http_route="/live-sync/track", le="300"}[5m]))
+                    /
+                    clamp_min(sum(rate(app_http_request_duration_milliseconds_count{http_route="/live-sync/track"}[5m])), 1e-9)
+                  ) < bool 0.99
+                )
+                and
+                (sum(rate(app_http_request_duration_milliseconds_count{http_route="/live-sync/track"}[5m])) > 0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+              range: false
+        for: 1m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: More than 1% of Mainstage requests exceed 300 ms.
+          description: The rolling five-minute fraction of track requests completed within 300 ms is below 99%.
+        labels:
+          severity: warning
+
+      - uid: mainstage-high-p95-latency
+        title: Mainstage p95 latency above 500 ms
+        condition: A
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: >-
+                (
+                  histogram_quantile(
+                    0.95,
+                    sum by (le) (rate(app_http_request_duration_milliseconds_bucket{http_route="/live-sync/track"}[5m]))
+                  ) > bool 500
+                )
+                and
+                (sum(rate(app_http_request_duration_milliseconds_count{http_route="/live-sync/track"}[5m])) > 0)
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+              range: false
+        for: 5m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: Track endpoint p95 latency is above 500 ms.
+          description: The five-minute p95 latency has exceeded 500 ms for five minutes.
+        labels:
+          severity: warning
+
+      - uid: mainstage-throughput-drop
+        title: Mainstage throughput dropped
+        condition: A
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 3900
+              to: 0
+            datasourceUid: prometheus
+            model:
+              datasource:
+                type: prometheus
+                uid: prometheus
+              editorMode: code
+              expr: >-
+                (
+                  (
+                    (sum(increase(app_http_requests_total{http_route="/live-sync/track"}[5m])) or vector(0))
+                    <
+                    bool (0.5 * (sum(increase(app_http_requests_total{http_route="/live-sync/track"}[1h] offset 5m)) / 12))
+                  )
+                  and
+                  (sum(increase(app_http_requests_total{http_route="/live-sync/track"}[1h] offset 5m)) > 20)
+                )
+              instant: true
+              intervalMs: 1000
+              maxDataPoints: 43200
+              refId: A
+              range: false
+        for: 10m
+        noDataState: NoData
+        execErrState: Error
+        annotations:
+          summary: Track request throughput fell below half of its usual level.
+          description: Current five-minute request volume is below 50% of the average five-minute volume in the preceding hour, and that baseline contained at least 20 requests.
+        labels:
+          severity: warning

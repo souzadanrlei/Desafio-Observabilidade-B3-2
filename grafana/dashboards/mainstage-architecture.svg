@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-labelledby="title description">
+  <title id="title">Arquitetura Mainstage</title>
+  <desc id="description">k6 chama a API Flask e o catálogo local. A API envia logs, métricas e traces para grafana/otel-lgtm, que os armazena em Loki, Prometheus e Tempo. Grafana consulta esses backends e se integra ao MCP Grafana.</desc>
+  <rect x="45" y="340" width="1110" height="345" rx="22" fill="#17212b" stroke="#68798a" stroke-width="2" stroke-dasharray="10 8"/>
+  <text x="75" y="378" fill="#d9e3ec" font-family="sans-serif" font-size="22" font-weight="700">grafana/otel-lgtm</text>
+  <text x="75" y="402" fill="#97a8b8" font-family="sans-serif" font-size="13">ingestao e armazenamento de telemetria</text>
+  <g fill="none" stroke="#93a7ba" stroke-width="3">
+    <path d="M600 80V110"/>
+    <path d="M740 147H840"/>
+    <path d="M510 185C430 210 200 205 200 230"/>
+    <path d="M600 185V230"/>
+    <path d="M690 185C770 210 1000 205 1000 230"/>
+    <path d="M200 295V425"/>
+    <path d="M600 295V425"/>
+    <path d="M1000 295V425"/>
+    <path d="M600 550V490"/>
+    <path d="M560 550C470 515 300 515 200 490" stroke-dasharray="7 7"/>
+    <path d="M640 550C730 515 900 515 1000 490" stroke-dasharray="7 7"/>
+    <path d="M600 615V710"/>
+  </g>
+  <g fill="#93a7ba">
+    <polygon points="594,101 606,101 600,111"/>
+    <polygon points="831,141 841,147 831,153"/>
+    <polygon points="194,220 206,220 200,231"/>
+    <polygon points="594,221 606,221 600,231"/>
+    <polygon points="994,220 1006,220 1000,231"/>
+    <polygon points="194,416 206,416 200,426"/>
+    <polygon points="594,416 606,416 600,426"/>
+    <polygon points="994,416 1006,416 1000,426"/>
+    <polygon points="594,497 606,497 600,487"/>
+    <polygon points="194,497 206,497 200,487"/>
+    <polygon points="994,497 1006,497 1000,487"/>
+    <polygon points="594,704 606,704 600,714"/>
+    <polygon points="594,621 606,621 600,611"/>
+  </g>
+  <g font-family="sans-serif" text-anchor="middle">
+    <rect x="500" y="22" width="200" height="58" rx="14" fill="#1d4560" stroke="#5da9d6" stroke-width="2"/>
+    <text x="600" y="48" fill="#f1f7fb" font-size="19" font-weight="700">k6</text>
+    <text x="600" y="67" fill="#c5d8e6" font-size="13">carga HTTP</text>
+    <rect x="460" y="110" width="280" height="75" rx="14" fill="#1d4560" stroke="#5da9d6" stroke-width="2"/>
+    <text x="600" y="140" fill="#f1f7fb" font-size="19" font-weight="700">API Flask</text>
+    <text x="600" y="163" fill="#c5d8e6" font-size="13">mainstage-live-sync</text>
+    <rect x="840" y="120" width="280" height="60" rx="14" fill="#354354" stroke="#8495a7" stroke-width="2"/>
+    <text x="980" y="146" fill="#f1f7fb" font-size="18" font-weight="700">Catalogo local</text>
+    <text x="980" y="166" fill="#c5d0da" font-size="12">simulado no processo da API</text>
+    <rect x="70" y="230" width="260" height="65" rx="13" fill="#30405d" stroke="#8b9cf4" stroke-width="2"/>
+    <text x="200" y="257" fill="#f1f7fb" font-size="18" font-weight="700">Logs JSON</text>
+    <text x="200" y="279" fill="#c9d2f8" font-size="12">stdout + OTLP Logs</text>
+    <rect x="470" y="230" width="260" height="65" rx="13" fill="#30405d" stroke="#8b9cf4" stroke-width="2"/>
+    <text x="600" y="257" fill="#f1f7fb" font-size="18" font-weight="700">Metricas</text>
+    <text x="600" y="279" fill="#c9d2f8" font-size="12">OTLP Metrics</text>
+    <rect x="870" y="230" width="260" height="65" rx="13" fill="#30405d" stroke="#8b9cf4" stroke-width="2"/>
+    <text x="1000" y="257" fill="#f1f7fb" font-size="18" font-weight="700">Traces</text>
+    <text x="1000" y="279" fill="#c9d2f8" font-size="12">OTLP HTTP</text>
+    <rect x="70" y="425" width="260" height="65" rx="13" fill="#382c54" stroke="#b392f0" stroke-width="2"/>
+    <text x="200" y="452" fill="#f7f2ff" font-size="18" font-weight="700">Loki</text>
+    <text x="200" y="474" fill="#d9cafa" font-size="12">logs</text>
+    <rect x="470" y="425" width="260" height="65" rx="13" fill="#4b352a" stroke="#e6a56c" stroke-width="2"/>
+    <text x="600" y="452" fill="#fff5eb" font-size="18" font-weight="700">Prometheus</text>
+    <text x="600" y="474" fill="#f4d0b1" font-size="12">metricas</text>
+    <rect x="870" y="425" width="260" height="65" rx="13" fill="#283e60" stroke="#73a7f2" stroke-width="2"/>
+    <text x="1000" y="452" fill="#eef5ff" font-size="18" font-weight="700">Tempo</text>
+    <text x="1000" y="474" fill="#c2d7f6" font-size="12">traces</text>
+    <rect x="470" y="550" width="260" height="65" rx="13" fill="#3d344e" stroke="#bd91ed" stroke-width="2"/>
+    <text x="600" y="577" fill="#f7f0ff" font-size="18" font-weight="700">Grafana</text>
+    <text x="600" y="599" fill="#dbc7f2" font-size="12">dashboards + alertas</text>
+    <rect x="470" y="710" width="260" height="55" rx="13" fill="#49381f" stroke="#e5b45d" stroke-width="2"/>
+    <text x="600" y="734" fill="#fff7e8" font-size="17" font-weight="700">MCP Grafana</text>
+    <text x="600" y="752" fill="#f1d9a8" font-size="11">Viewer, somente leitura</text>
+  </g>
+</svg>
