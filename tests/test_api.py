@@ -8,12 +8,20 @@ from app.main import app
 
 @pytest.fixture
 def client():
+    """Cria o cliente Flask de teste usado pelos casos abaixo.
+
+    Ele chama a mesma aplicação e as mesmas rotas HTTP sem iniciar um servidor externo.
+    """
     app.config.update(TESTING=True)
     with app.test_client() as test_client:
         yield test_client
 
 
 def test_returns_track_metadata(client):
+    """Confirma o caminho de sucesso entre a rota Flask e o catálogo local.
+
+    Verifica o status HTTP e o JSON com os metadados retornados por fetch_track.
+    """
     response = client.get(
         "/live-sync/track",
         query_string={"artist": "Foo Fighters", "title": "Everlong"},
@@ -31,6 +39,11 @@ def test_returns_track_metadata(client):
 
 
 def test_simulated_catalog_failure_returns_503_and_correlated_json_log(client):
+    """Verifica a propagação de uma falha do catálogo até a resposta e o log.
+
+    A rota deve responder 503; o log capturado deve manter trace_id e span_id para
+    correlacionar Loki com o span catalog.lookup no Tempo.
+    """
     log_handler = next(
         handler
         for handler in app.logger.handlers
@@ -62,6 +75,7 @@ def test_simulated_catalog_failure_returns_503_and_correlated_json_log(client):
 
 
 def test_missing_query_parameters_return_400(client):
+    """Verifica que a validação da rota rejeita artist/title ausentes com HTTP 400."""
     response = client.get("/live-sync/track")
 
     assert response.status_code == 400
@@ -69,6 +83,7 @@ def test_missing_query_parameters_return_400(client):
 
 
 def test_unknown_route_remains_a_json_404(client):
+    """Confirma que o handler global mantém erros de rota inexistente em JSON 404."""
     response = client.get("/not-a-route")
 
     assert response.status_code == 404

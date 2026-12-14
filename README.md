@@ -46,6 +46,13 @@ Apdex usa T = 300 ms (satisfeito até 300 ms, tolerável até 1.200 ms); o SLO �
 pelo menos 99% das requisições do endpoint concluídas em até 300 ms, calculado
 numa janela móvel de cinco minutos.
 
+O dashboard **Mainstage · Infrastructure** acompanha o scrape e o processo do
+OpenTelemetry Collector (uptime, CPU e memória RSS), a ocupação das filas OTLP,
+os sinais recebidos/exportados, falhas/recusas de ingestão e o tráfego HTTP da
+API. CPU e memória representam o processo do Collector, não os containers
+individuais. A stack ainda não coleta CPU, memória, disco ou rede por container
+ou host, nem disponibilidade individual de Grafana, Loki e Tempo no Prometheus.
+
 O dashboard também contém o mapa completo da arquitetura em
 [mainstage-architecture.dot](./grafana/dashboards/mainstage-architecture.dot),
 além do Node Graph nativo do Grafana alimentado pelas métricas de service graph
@@ -59,13 +66,15 @@ Alertas provisionados:
 - **SLO de latência**: menos de 99% das requisições abaixo de 300 ms por um minuto.
 - **p95 elevado**: latência p95 acima de 500 ms por cinco minutos.
 - **Queda de throughput**: volume nos últimos cinco minutos abaixo de metade da
-  média dos cinco-minutos da hora anterior, desde que a referência tenha ao menos
+  média dos cinco-minutos da hora anterior, desde que a referência tenha mais de
   20 requisições; dispara após dez minutos.
 
 O alerta de throughput compara a aplicação com seu tráfego recente e não equivale
 a um alerta de processo indisponível. A stack não exporta uma métrica de probe
 externo/estado do processo para o Grafana; períodos sem amostras aparecem como
 ausência de dados, não como confirmação de indisponibilidade.
+Consulte [docs/alertas.md](./docs/alertas.md) para thresholds, expressões
+PromQL, severidades e procedimentos de investigação de cada regra.
 
 ## API
 

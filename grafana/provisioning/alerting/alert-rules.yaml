@@ -152,6 +152,6 @@ groups:
         execErrState: Error
         annotations:
           summary: Track request throughput fell below half of its usual level.
-          description: Current five-minute request volume is below 50% of the average five-minute volume in the preceding hour, and that baseline contained at least 20 requests.
+          description: Current five-minute request volume is below 50% of the average five-minute volume in the preceding hour, and that baseline contained more than 20 requests.
         labels:
           severity: warning

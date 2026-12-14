@@ -23,6 +23,9 @@ export const options = {
   },
 };
 
+// Cada VU chama a rota Flask, que consulta o catálogo local e gera telemetria.
+// Uma iteração em vinte injeta falha para produzir HTTP 503 e exercitar a
+// correlação entre métricas Prometheus, logs Loki e traces Tempo.
 export default function () {
   const injectFailure = exec.scenario.iterationInTest % 20 === 0;
   const response = http.get(
@@ -34,8 +37,10 @@ export default function () {
   }
 
   check(response, {
+    // Aceita HTTP 200 e a falha 503 que o próprio cenário injeta.
     "request returned expected success or injected failure": (res) =>
       res.status === 200 || res.status === 503,
+    // Valida os metadados somente quando a API responde com sucesso.
     "successful response includes BPM metadata": (res) =>
       res.status !== 200 || res.json("bpm") === 158,
   });

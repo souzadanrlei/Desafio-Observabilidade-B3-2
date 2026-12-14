@@ -8,15 +8,31 @@ from app.telemetry import configure_telemetry
 
 
 def create_app() -> Flask:
+    """Cria a aplicação Flask e registra seus componentes HTTP.
+
+    Configura a telemetria, conecta as rotas aos handlers e instala o tratamento
+    JSON de erros. A rota de sincronização chama fetch_track no catálogo local.
+    """
     app = Flask(__name__)
     configure_telemetry(app)
 
     @app.get("/health")
     def health():
+        """Informa se o processo Flask responde ao healthcheck do Compose.
+
+        É uma verificação de prontidão do serviço; não consulta o catálogo nem
+        substitui métricas ou alertas de disponibilidade.
+        """
         return jsonify({"status": "ok"})
 
     @app.get("/live-sync/track")
     def live_sync_track():
+        """Atende a consulta de sincronização de uma faixa musical.
+
+        Valida artist/title, chama fetch_track e transforma resultado ou falha do
+        catálogo em JSON HTTP. Os logs desta rota recebem trace_id/span_id e os
+        hooks da telemetria registram suas métricas e duração.
+        """
         artist = request.args.get("artist", "").strip()
         title = request.args.get("title", "").strip()
         if not artist or not title:
@@ -53,6 +69,11 @@ def create_app() -> Flask:
 
     @app.errorhandler(Exception)
     def handle_unexpected_error(error):
+        """Padroniza erros da API e registra exceções inesperadas.
+
+        Preserva o status de erros HTTP conhecidos; para outras exceções, escreve
+        um log correlacionável e devolve HTTP 500 em JSON.
+        """
         if isinstance(error, HTTPException):
             return jsonify({"error": error.name.lower().replace(" ", "_")}), error.code
 

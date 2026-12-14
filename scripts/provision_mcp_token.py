@@ -17,6 +17,11 @@ MCP_GID = 999
 
 
 def api_request(path, method="GET", body=None):
+    """Faz uma chamada autenticada à API HTTP do Grafana.
+
+    É o helper usado por provision para consultar saúde, procurar a service account
+    Viewer e criar o token que será compartilhado com o container MCP.
+    """
     credentials = base64.b64encode(f"{USERNAME}:{PASSWORD}".encode()).decode()
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(
@@ -33,6 +38,12 @@ def api_request(path, method="GET", body=None):
 
 
 def provision():
+    """Provisiona, de forma idempotente, a credencial Viewer consumida pelo MCP.
+
+    Aguarda o Grafana, reutiliza um token já existente ou cria a service account e
+    grava o token com permissões restritas no volume compartilhado. O Compose executa
+    esta função no serviço mcp-bootstrap antes de iniciar mcp-grafana.
+    """
     if os.path.isfile(TOKEN_PATH) and os.path.getsize(TOKEN_PATH) > 0:
         os.chown(TOKEN_PATH, MCP_UID, MCP_GID)
         os.chmod(TOKEN_PATH, 0o400)
